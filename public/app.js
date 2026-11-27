@@ -294,7 +294,7 @@ function agentsTree(id) {
   },
   h('span', { class: 'agent-dot' }),
   h('span', { class: 'agent-desc' }, a.description ?? a.agentId),
-  h('span', { class: 'agent-meta' }, a.running ? elapsed(a.start) : `ツール ${a.tools}`))));
+  a.running ? h('span', { class: 'agent-meta' }, elapsed(a.start)) : null)));
   if (agentLists.has(id)) fill(agentLists.get(id));
   else ul.append(h('li', { class: 'done' }, '読み込み中…'));
   loadAgents(id).then((list) => { if (list) fill(list); });
