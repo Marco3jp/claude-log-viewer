@@ -918,6 +918,7 @@ function reviewCard(p) {
     llm?.concerns ? h('div', { class: 'review-concerns' }, `確かめること: ${llm.concerns}`) : null,
     p.input?.description ? h('div', { class: 'req-label' }, `Claude による説明: ${p.input.description}`) : null,
     h('pre', { class: 'req-code' }, p.toolName === 'Bash' ? String(p.input?.command ?? '') : JSON.stringify(p.input, null, 2)),
+    requestFileLinks(p, p.sessionId, p.cwd),
     (a?.scripts ?? []).map((s) => h('details', {}, h('summary', {}, `スクリプトの中身: ${s.path}`), pre(s.text))),
     h('div', { class: 'req-actions' },
       h('button', { class: 'send', onclick: () => answerReview(p, { behavior: 'allow' }, card) }, '許可'),
@@ -1511,9 +1512,22 @@ function requestDetail(p) {
   }
 }
 
+// 許可の確認に出てくるファイルを、答える前に開けるようにする。Edit なら書き換える前の文字列のところを開く
+function requestFileLinks(p, sessionId, cwd) {
+  if (!p.files?.length) return null;
+  const i = p.input ?? {};
+  const find = p.toolName === 'Edit' ? i.old_string : p.toolName === 'MultiEdit' ? i.edits?.[0]?.old_string : null;
+  return h('div', { class: 'req-files' },
+    h('span', { class: 'req-label' }, p.toolName === 'Bash' ? 'コマンドに出てくるファイル' : 'ファイル'),
+    p.files.map((f) => h('button', { class: 'req-file', title: `${f} の今の中身を開く`, onclick: () => openFile(f, find || null, sessionId) }, shortPath(f, cwd))));
+}
+
 function permissionCard(p) {
   const reason = h('input', { type: 'text', class: 'deny-reason', 'data-review': p.requestId, placeholder: '拒否の理由（Claude に伝わります・省略可）' });
   const d = requestDetail(p);
+  const links = requestFileLinks(p, state.s, current?.session.cwd);
+  // ファイルを扱うツールは説明がファイルのパスだけなので、開くボタンに置き換えて中身より先に出す
+  const fileTool = FILE_TOOLS.has(p.toolName);
   const llm = p.analysis?.llm;
   // AI の判定にかけたものは、hook から届いた確認と同じ見た目にする
   const judged = p.status === 'analyzing' || p.analysis || p.hold;
@@ -1527,11 +1541,12 @@ function permissionCard(p) {
     reviewFacts(llm),
     p.hold?.length ? h('ul', { class: 'review-hold' }, p.hold.map((x) => h('li', {}, x))) : null,
     llm?.concerns ? h('div', { class: 'review-concerns' }, `確かめること: ${llm.concerns}`) : null,
-    d.desc ? h('div', { class: 'req-desc' }, d.desc) : null,
+    fileTool && links ? links : d.desc ? h('div', { class: 'req-desc' }, d.desc) : null,
     d.blocks.filter(([, text]) => text != null).flatMap(([label, text, cls]) => [
       label ? h('div', { class: 'req-label' }, label) : null,
       h('pre', { class: `req-code ${cls ?? ''}` }, text),
     ]),
+    fileTool ? null : links,
     d.whole ? null : h('details', {}, h('summary', {}, '入力をすべて見る'), pre(JSON.stringify(p.input, null, 2))),
     h('div', { class: 'req-actions' },
       h('button', { class: 'send', onclick: () => answerRequest(p, { behavior: 'allow' }, card) }, '許可'),
@@ -1725,11 +1740,10 @@ async function stopRunner() {
 }
 
 // ---------- ファイルを開く ----------
-// セッションで読み書きしたファイルの今の中身を出す。find があれば、そこまで送って印を付ける
+// セッションで読み書きしたファイルと、答えを待っている許可の確認に出てくるファイルの今の中身を出す。find があれば、そこまで送って印を付ける
 let fileSeq = 0;
 
-async function openFile(p, find = null) {
-  const id = current?.session.id;
+async function openFile(p, find = null, id = current?.session.id) {
   if (!id) return;
   const seq = ++fileSeq;
   $('file-path').textContent = p;

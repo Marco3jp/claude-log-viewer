@@ -336,7 +336,9 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { id, hidden: setHidden(id, on) });
     }
     if (url.pathname === '/api/file') {
-      const f = sessionFile(url.searchParams.get('session') ?? '', url.searchParams.get('path'));
+      const id = url.searchParams.get('session') ?? '';
+      const requested = [...runnerState(id).pending, ...reviewState().pending.filter((p) => p.sessionId === id)].flatMap((p) => p.files ?? []);
+      const f = sessionFile(id, url.searchParams.get('path'), requested);
       return f.error ? json(res, f.code ?? 400, { error: f.error }) : json(res, 200, f);
     }
     if (url.pathname === '/api/subagents') {
