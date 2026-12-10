@@ -1446,7 +1446,9 @@ function renderRunner() {
   $('wake').hidden = !!r.alive || viaTmux || blocked || !state.s;
   if (!working) disarmStop();
   // プロセスがまだ無いときは、次に起動するときのモード（会話ログから引き継ぐもの）を出す
-  const mode = r.mode ?? current?.session.permissionMode ?? 'default';
+  // claude は毎回確認するモードを、--permission-mode の選択肢では manual、起動時の報告では default と呼ぶ
+  const logged = current?.session.permissionMode;
+  const mode = r.mode ?? (logged === 'default' ? 'manual' : logged) ?? 'manual';
   const asking = r.pending.some((p) => p.status !== 'analyzing');
   const status = viaTmux ? 'ターミナル（tmux）' : asking ? '確認待ち' : r.pending.length ? 'AI が確認中' : r.running ? 'Claude が作業中…' : r.alive ? '待機中' : '停止中';
   $('runner-state').textContent = `${status}・${mode}`;
@@ -1948,7 +1950,8 @@ async function openNew() {
   const prefs = loadNewPrefs();
   // 開いているセッションがあれば、その作業ディレクトリを初めから入れておく
   $('new-cwd').value = current?.session.cwd ?? prefs.cwd ?? '';
-  $('new-mode').value = prefs.mode ?? 'default';
+  const modes = [...$('new-mode').options].map((o) => o.value);
+  $('new-mode').value = modes.includes(prefs.mode) ? prefs.mode : 'auto';
   $('new-error').hidden = true;
   $('new-create').disabled = false;
   $('new-dialog').showModal();
