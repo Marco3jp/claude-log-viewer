@@ -453,6 +453,7 @@ async function openSession(id, { reload = false, focusUuid = null, focusTool = n
   if (!reload && state.s !== id) {
     if (state.s) drafts.set(state.s, $('msg').value);
     $('msg').value = drafts.get(id) ?? '';
+    fitMsg();
     runner = null;
     renderRunner();
     if (agent === undefined) agent = '';
@@ -1617,12 +1618,24 @@ function sendDelay() {
   }
 }
 
+// 入力欄の高さを文面に合わせる。伸びるのは CSS の max-height まで
+function fitMsg() {
+  const el = $('msg');
+  const box = $('events');
+  // 一度 auto に縮めると会話ログの欄が伸び、末尾まで送っていたスクロール位置が切り詰められるので戻す
+  const top = box.scrollTop;
+  el.style.height = 'auto';
+  el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+  box.scrollTop = top;
+}
+
 function sendMessage() {
   const text = $('msg').value.trim();
   if (!text || !state.s || $('send').disabled) return;
   const id = state.s;
   const delay = sendDelay() * 1000;
   $('msg').value = '';
+  fitMsg();
   drafts.delete(id);
   const o = { id, text, phase: 'waiting', until: Date.now() + delay };
   o.timer = setTimeout(() => postOutgoing(o), delay);
@@ -1668,6 +1681,7 @@ function restoreText(o) {
   if (state.s === o.id) {
     const cur = $('msg').value.trim();
     $('msg').value = cur ? `${o.text}\n${cur}` : o.text;
+    fitMsg();
   } else {
     drafts.set(o.id, o.text);
   }
@@ -1829,6 +1843,7 @@ async function runRewind(files) {
     if (state.s === target.id) {
       const cur = $('msg').value.trim();
       $('msg').value = cur ? `${d.prefillText}\n${cur}` : d.prefillText;
+      fitMsg();
       $('msg').focus();
     } else {
       drafts.set(target.id, d.prefillText);
@@ -1987,6 +2002,7 @@ async function createSession() {
 async function showNewSession(s, cwd) {
   if (state.s) drafts.set(state.s, $('msg').value);
   $('msg').value = '';
+  fitMsg();
   current = null;
   renderCwdNow();
   state.s = s.id;
@@ -2077,6 +2093,7 @@ function memoToComposer() {
   if (!picked) return;
   const msg = $('msg');
   msg.value = msg.value.trim() ? `${msg.value.trimEnd()}\n${picked}` : picked;
+  fitMsg();
   msg.focus();
   msg.setSelectionRange(msg.value.length, msg.value.length);
 }
@@ -2530,6 +2547,14 @@ function bind() {
   $('send').addEventListener('click', sendMessage);
   $('msg').addEventListener('keydown', onSuggestKey);
   $('msg').addEventListener('input', updateSuggest);
+  $('msg').addEventListener('input', fitMsg);
+  // 幅が変わると折り返しが変わるので、高さを合わせ直す
+  let msgWidth = 0;
+  new ResizeObserver(([e]) => {
+    if (e.contentRect.width === msgWidth) return;
+    msgWidth = e.contentRect.width;
+    fitMsg();
+  }).observe($('msg'));
   $('msg').addEventListener('click', updateSuggest);
   $('msg').addEventListener('blur', closeSuggest);
   $('memo-text').addEventListener('input', onMemoInput);
