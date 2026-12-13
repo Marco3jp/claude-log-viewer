@@ -3,6 +3,8 @@ import { ACTIONS, WHEN_LABELS, createKeymap, comboFromEvent, loadUserText } from
 
 const $ = (id) => document.getElementById(id);
 const LIST_KEYS = ['project', 'repo', 'ref', 'branch', 'tool', 'mcp'];
+// Windows の Claude Code は Bash の代わりに PowerShell ツールでコマンドを動かす
+const SHELL_TOOLS = new Set(['Bash', 'PowerShell']);
 const FACET_LABELS = {
   repo: 'リポジトリ', ref: 'Issue・PR', project: 'プロジェクト', branch: 'ブランチ', tool: 'ツール', mcp: 'MCP サーバー',
 };
@@ -918,7 +920,7 @@ function reviewCard(p) {
     p.hold?.length ? h('ul', { class: 'review-hold' }, p.hold.map((x) => h('li', {}, x))) : null,
     llm?.concerns ? h('div', { class: 'review-concerns' }, `確かめること: ${llm.concerns}`) : null,
     p.input?.description ? h('div', { class: 'req-label' }, `Claude による説明: ${p.input.description}`) : null,
-    h('pre', { class: 'req-code' }, p.toolName === 'Bash' ? String(p.input?.command ?? '') : JSON.stringify(p.input, null, 2)),
+    h('pre', { class: 'req-code' }, SHELL_TOOLS.has(p.toolName) ? String(p.input?.command ?? '') : JSON.stringify(p.input, null, 2)),
     requestFileLinks(p, p.sessionId, p.cwd),
     (a?.scripts ?? []).map((s) => h('details', {}, h('summary', {}, `スクリプトの中身: ${s.path}`), pre(s.text))),
     h('div', { class: 'req-actions' },
@@ -1140,10 +1142,13 @@ function renderBookmarkButtons() {
   }
 }
 
+// Windows のパスは \ で区切る
+const isUnder = (p, base) => !!base && (p.startsWith(`${base}/`) || p.startsWith(`${base}\\`));
+
 // cd で移った先を、始めたディレクトリからの相対で出す
 function cwdLabel(p, base) {
   if (base && p === base) return `${p}（始めたディレクトリ）`;
-  return base && p.startsWith(`${base}/`) ? `./${p.slice(base.length + 1)}` : p;
+  return isUnder(p, base) ? `./${p.slice(base.length + 1)}` : p;
 }
 
 // 送る前に、Claude が最後にいたディレクトリが始めたディレクトリと違うことに気づけるようにする
@@ -1157,15 +1162,15 @@ function renderCwdNow() {
 
 function shortPath(p, cwd) {
   if (typeof p !== 'string') return '';
-  return cwd && p.startsWith(`${cwd}/`) ? p.slice(cwd.length + 1) : p;
+  return isUnder(p, cwd) ? p.slice(cwd.length + 1) : p;
 }
 
 function toolSummary(ev, cwd) {
   const i = ev.input ?? {};
   switch (ev.name) {
-    case 'Bash': {
-      const cmd = (i.command ?? '').split('\n')[0];
-      return i.description ? `${i.description}　$ ${cmd}` : `$ ${cmd}`;
+    case 'Bash': case 'PowerShell': {
+      const cmd = `${ev.name === 'PowerShell' ? 'PS>' : '$'} ${(i.command ?? '').split('\n')[0]}`;
+      return i.description ? `${i.description}　${cmd}` : cmd;
     }
     case 'Read': case 'Write': case 'Edit': case 'NotebookEdit': case 'MultiEdit':
       return shortPath(i.file_path ?? i.notebook_path, cwd);
@@ -1220,7 +1225,7 @@ function toolBody(ev, cwd) {
   const resultTitle = ev.isError ? '結果（エラー）' : '結果';
   const result = () => (ev.result == null ? h('h6', {}, '結果なし') : section(`${resultTitle}${ev.truncated ? '（長いので途中まで）' : ''}`, ev.result, { cls: ev.isError ? 'err' : '' }));
   switch (ev.name) {
-    case 'Bash':
+    case 'Bash': case 'PowerShell':
       body.append(...section('コマンド', i.command, { copyText: i.command }), ...[result()].flat());
       break;
     case 'Edit':
@@ -1503,7 +1508,7 @@ function requestDetail(p) {
   const i = p.input ?? {};
   const file = shortPath(i.file_path ?? i.notebook_path, current?.session.cwd);
   switch (p.toolName) {
-    case 'Bash': return { desc: i.description, blocks: [[null, i.command]] };
+    case 'Bash': case 'PowerShell': return { desc: i.description, blocks: [[null, i.command]] };
     case 'Edit': return { desc: file, blocks: [['変更前', i.old_string, 'diff-old'], ['変更後', i.new_string, 'diff-new']] };
     case 'MultiEdit':
       return { desc: file, blocks: (i.edits ?? []).flatMap((e, n) => [[`変更前 ${n + 1}`, e.old_string, 'diff-old'], [`変更後 ${n + 1}`, e.new_string, 'diff-new']]) };
@@ -1521,7 +1526,7 @@ function requestFileLinks(p, sessionId, cwd) {
   const i = p.input ?? {};
   const find = p.toolName === 'Edit' ? i.old_string : p.toolName === 'MultiEdit' ? i.edits?.[0]?.old_string : null;
   return h('div', { class: 'req-files' },
-    h('span', { class: 'req-label' }, p.toolName === 'Bash' ? 'コマンドに出てくるファイル' : 'ファイル'),
+    h('span', { class: 'req-label' }, SHELL_TOOLS.has(p.toolName) ? 'コマンドに出てくるファイル' : 'ファイル'),
     p.files.map((f) => h('button', { class: 'req-file', title: `${f} の今の中身を開く`, onclick: () => openFile(f, find || null, sessionId) }, shortPath(f, cwd))));
 }
 
