@@ -149,6 +149,7 @@ Windows で直接動かしている Claude Code（`C:\Users\<ユーザー名>\.c
 |---|---|---|
 | hook から届いた確認を受け付ける | オフ | オフのときは hook に何も返さず、ターミナルにいつものダイアログが出ます。モデルも呼びません |
 | 自動で許可する | オフ | オフのときは、すべてカードに出して人が答えます |
+| `permissions.allow` に当たる Bash を許可する | オフ | 「自動で許可する」もオンのときだけ使います。詳しくは「[Claude Code の allow を使う](#claude-code-の-allow-を使う)」にあります |
 | 確認の中身を調べるモデル | `haiku` | `claude --model` に渡す名前 |
 | 人に回す条件 | 下の表 | 条件ごとにオン・オフできます。自動で許可するときだけ使います |
 
@@ -172,6 +173,19 @@ Windows で直接動かしている Claude Code（`C:\Users\<ユーザー名>\.c
   - 記録の中では、自動で許可したものを `intelligence-auto-approve` と書きます
 - 判定の結果は設定画面の「承認」と、データ用ディレクトリの `reviews.jsonl` に残ります。サーバーを起動し直しても、チャットの画面の印は `reviews.jsonl` から読み直します。コマンドがそのまま入るので、扱いには気をつけてください
 - hook は、データ用ディレクトリの `hook-token` に書いた合言葉をヘッダーに付けてつなぎます。ブラウザからの POST と違い、`Origin` は確かめません
+
+#### Claude Code の allow を使う
+
+`permissions.ask` は `permissions.allow` より優先されます。組織の設定で `Bash(dangerouslyDisableSandbox:true)` が `ask` に入っていると、`allow` に書いた読むだけのコマンドでも、sandbox の外で動かすたびに確認が出ます。この設定をオンにすると、`allow` に当たる Bash はモデルで調べずに許可し、セッションの行に「設定の allow で許可」の印を付けます。
+
+- 読むのは、組織の設定・`~/.claude/settings.json`・セッションを始めたディレクトリの `.claude/settings.json` と `.claude/settings.local.json` です（git のリポジトリの中では、`settings.local.json` はリポジトリの一番上のものを読みます）。リポジトリに入っている設定の `allow` は、Claude Code でそのディレクトリを信頼しているときだけ使います
+- `allow` に当たれば、「人に回す条件」に当たるものも許可します。`Bash(gh pr *)` のような広いルールは `gh pr edit` も許可するので、オンにする前に `allow` を見直してください
+- `&&` や `|` でつないだコマンドは、すべてが `allow` に当たるときだけ許可します
+- `deny` と `ask` に当たるものは人に回します。`Bash(dangerouslyDisableSandbox:true)` だけは、人に回す理由にしません
+- 次のものは `allow` に当たっても使わず、モデルで調べます
+  - コマンド置換・ヒアドキュメント・ファイルへのリダイレクト・コメントを含むもの
+  - `python3`・`node`・`bash`・`xargs` のように渡されたものを実行するコマンドと、`find` の `-exec`・`-delete` など。`*` の無い、コマンド全体を書いたルールなら使います
+  - `sandbox.network.deniedDomains` にあるホストが出てくるもの
 
 ### サブエージェント
 

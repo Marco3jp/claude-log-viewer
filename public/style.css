@@ -558,12 +558,12 @@ kbd {
 .reviews-recent .review-time { margin-left: 0; flex: none; }
 .review-by { flex: none; font-weight: 600; }
 .review-session { flex: none; max-width: 30%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
-.review-by-intelligence-auto-approve .review-by, .review-by-allow .review-by { color: #3f6b2f; }
+.review-by-intelligence-auto-approve .review-by, .review-by-settings-allow .review-by, .review-by-allow .review-by { color: #3f6b2f; }
 .review-by-deny .review-by { color: var(--error); }
 .review-by-timeout .review-by, .review-by-gone .review-by { color: var(--muted); }
 .review-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 @media (prefers-color-scheme: dark) {
-  .review-tag.ok, .review-by-intelligence-auto-approve .review-by, .review-by-allow .review-by { color: #8fc27a; border-color: #6a8759; }
+  .review-tag.ok, .review-by-intelligence-auto-approve .review-by, .review-by-settings-allow .review-by, .review-by-allow .review-by { color: #8fc27a; border-color: #6a8759; }
   .review-card.caution .req-kind, .review-card.caution .review-hold { color: #e8c15a; }
   .review-card.checking .req-kind { color: #c3a6dc; }
 }
@@ -580,13 +580,13 @@ fieldset.review-conditions .settings-check { margin-bottom: 6px; font-size: 12.5
 }
 /* チャットの画面で、承認を経たツール呼び出しに付ける印 */
 .decision-badge { flex: none; font-size: 11px; padding: 0 7px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); white-space: nowrap; }
-.decision-badge.by-intelligence-auto-approve { border-color: #6a8759; background: color-mix(in srgb, #6a8759 16%, var(--panel)); color: #3f6b2f; font-weight: 600; }
+.decision-badge.by-intelligence-auto-approve, .decision-badge.by-settings-allow { border-color: #6a8759; background: color-mix(in srgb, #6a8759 16%, var(--panel)); color: #3f6b2f; font-weight: 600; }
 .decision-badge.by-deny { border-color: var(--error); color: var(--error); }
 .decision-block { margin: 6px 0; padding: 6px 10px; border-left: 3px solid var(--border); background: var(--panel-2); border-radius: 6px; }
-.decision-block.by-intelligence-auto-approve { border-left-color: #6a8759; }
+.decision-block.by-intelligence-auto-approve, .decision-block.by-settings-allow { border-left-color: #6a8759; }
 .decision-block.by-deny { border-left-color: var(--error); }
 @media (prefers-color-scheme: dark) {
-  .decision-badge.by-intelligence-auto-approve { color: #8fc27a; }
+  .decision-badge.by-intelligence-auto-approve, .decision-badge.by-settings-allow { color: #8fc27a; }
 }
 
 /* 巻き戻し */
