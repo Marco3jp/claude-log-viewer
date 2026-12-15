@@ -800,7 +800,7 @@ function setReviews(next) {
 // ---------- チャットの画面に出す、承認の判定の印 ----------
 // 判定の記録はセッションごとに持つ。ターミナルで答えたものと時間切れには印を付けない
 const decisions = new Map();
-const DECISION_BADGES = { 'intelligence-auto-approve': 'AI が自動で許可', allow: 'ビュワーで許可', deny: 'ビュワーで拒否' };
+const DECISION_BADGES = { 'intelligence-auto-approve': 'AI が自動で許可', 'settings-allow': '設定の allow で許可', allow: 'ビュワーで許可', deny: 'ビュワーで拒否' };
 // ツールを呼ぶと決めてから許可の確認が届くまでの間に、時刻の記録が前後することがある
 const DECISION_SLACK_MS = 5000;
 // 判定の記録はコマンドをこの長さで切って残すので、ちょうどこの長さのものだけは先頭で突き合わせる
@@ -859,6 +859,7 @@ function decisionBlock(d) {
   return h('div', { class: `decision-block by-${d.by}` },
     h('div', { class: 'req-label' }, `${DECISION_BADGES[d.by]}・${fmtTime(d.at, false)}${d.agentType ? `・サブエージェント（${d.agentType}）` : ''}`),
     d.llm ? h('div', { class: 'req-desc' }, d.llm.summary) : null,
+    d.rules?.length ? h('div', { class: 'req-desc' }, `当たったルール: ${d.rules.join('、')}`) : null,
     reviewFacts(d.llm),
     d.llm?.concerns ? h('div', { class: 'review-concerns' }, `確かめること: ${d.llm.concerns}`) : null,
     d.by !== 'intelligence-auto-approve' && d.hold?.length ? h('ul', { class: 'review-hold' }, d.hold.map((x) => h('li', {}, x))) : null,
@@ -2457,6 +2458,7 @@ function renderReviewSettings(d) {
   $('review-hook').textContent = d.hookCommand;
   $('review-enabled').checked = r.enabled;
   $('review-auto').checked = r.autoAllow;
+  $('review-rules').checked = r.allowRules;
   $('review-model').value = r.model;
   $('review-conditions').replaceChildren(...CONDITION_GROUPS.map(([group, title]) => h('fieldset', { class: 'review-conditions' },
     h('legend', {}, title),
@@ -2478,7 +2480,7 @@ async function saveReviewSettings() {
   $('review-error').hidden = true;
   try {
     renderReviewSettings(await postJson('/api/settings', {
-      review: { enabled: $('review-enabled').checked, autoAllow: $('review-auto').checked, model: $('review-model').value, conditions },
+      review: { enabled: $('review-enabled').checked, autoAllow: $('review-auto').checked, allowRules: $('review-rules').checked, model: $('review-model').value, conditions },
     }));
   } catch (e) {
     $('review-error').hidden = false;

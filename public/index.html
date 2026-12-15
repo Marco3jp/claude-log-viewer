@@ -216,6 +216,7 @@
     <pre class="review-hook" id="review-hook"></pre>
     <label class="settings-check"><input type="checkbox" id="review-enabled"> hook から届いた確認を受け付ける（オフのときは何も返さず、ターミナルにいつものダイアログが出ます）</label>
     <label class="settings-check"><input type="checkbox" id="review-auto"> 下の条件に当たらないものは自動で許可する（オフのときは、すべてそのセッションの入力欄の上に出して人が答えます）</label>
+    <label class="settings-check"><input type="checkbox" id="review-rules"> Claude Code の設定の <code>permissions.allow</code> に当たる Bash は、下の条件によらず、モデルで調べずに許可する（自動で許可するときだけ使います。<code>ask</code> と <code>deny</code> に当たるものは人に回します）</label>
     <label class="settings-field">確認の中身を調べるモデル（<code>claude --model</code> に渡す名前）
       <input type="text" id="review-model" spellcheck="false" autocomplete="off">
     </label>
