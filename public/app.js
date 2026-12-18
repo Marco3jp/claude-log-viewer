@@ -1256,6 +1256,16 @@ function openTool(details) {
   details.open = true;
 }
 
+function originLabel(ev) {
+  switch (ev.origin) {
+    case 'task-notification': return 'バックグラウンドの処理の通知';
+    case 'coordinator': return 'メインのエージェントから';
+    case 'peer': return ev.handback ? 'サブエージェントの報告' : 'ほかのエージェントから';
+    case 'unclassified': return ev.forwarded === 'typed' ? 'メインへのユーザーの発言（背景として共有）' : 'メインの会話の記録（背景として共有）';
+    default: return `実行中に届いたメッセージ（${ev.origin}）`;
+  }
+}
+
 function renderEvent(ev, cwd, nested = false) {
   const cat = eventCategory(ev);
   const el = h('div', { class: `ev ev-${cat}` });
@@ -1301,7 +1311,7 @@ function renderEvent(ev, cwd, nested = false) {
     return el;
   }
   const label = {
-    user: ev.queued ? 'ユーザー（実行中に送信）' : 'ユーザー', assistant: 'Claude', thinking: '思考', system: `システム${ev.subtype ? `: ${ev.subtype}` : ''}`, meta: ev.compact ? '要約（compact）' : 'メタ',
+    user: ev.queued ? 'ユーザー（実行中に送信）' : 'ユーザー', assistant: 'Claude', thinking: '思考', system: `システム${ev.subtype ? `: ${ev.subtype}` : ''}`, meta: ev.compact ? '要約（compact）' : ev.origin ? originLabel(ev) : 'メタ',
   }[ev.kind] ?? ev.kind;
   // 巻き戻せるのは本体の会話の、ユーザーが送った発言だけ
   const canRewind = !nested && !state.a && ev.kind === 'user' && !ev.queued && ev.uuid;
