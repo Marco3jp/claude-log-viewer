@@ -26,7 +26,7 @@ setReviewer({
 const HOST = '127.0.0.1';
 const PUBLIC = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
 const HOOK_COMMAND = hookCommand({ port: PORT });
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml' };
 
 function json(res, code, body) {
   res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
